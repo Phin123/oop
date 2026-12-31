@@ -1,0 +1,44 @@
+# Real Supabase components for the end-to-end check (npm run test:supabase). Throwaway data only:
+# the password and keys here protect nothing.
+name: oop-e2e
+services:
+  db:
+    image: supabase/postgres:17.6.1.054
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: postgres, JWT_SECRET: "${JWT_SECRET}", JWT_EXP: "3600" }
+    ports: ["127.0.0.1:54422:5432"]
+    volumes: ["./roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"], interval: 2s, retries: 40 }
+  auth:
+    image: supabase/gotrue:v2.180.0
+    depends_on: { db: { condition: service_healthy } }
+    restart: on-failure
+    ports: ["127.0.0.1:54423:9999"]
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: http://localhost:54423
+      GOTRUE_SITE_URL: http://localhost
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:postgres@db:5432/postgres
+      GOTRUE_JWT_SECRET: "${JWT_SECRET}"
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+  storage:
+    image: supabase/storage-api:v1.33.0
+    depends_on: { db: { condition: service_healthy } }
+    restart: on-failure
+    ports: ["127.0.0.1:54424:5000"]
+    environment:
+      ANON_KEY: "${ANON_KEY}"
+      SERVICE_KEY: "${SERVICE_KEY}"
+      PGRST_JWT_SECRET: "${JWT_SECRET}"
+      DATABASE_URL: postgres://supabase_storage_admin:postgres@db:5432/postgres
+      FILE_SIZE_LIMIT: "52428800"
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /tmp/storage
+      TENANT_ID: stub
+      REGION: stub
+      GLOBAL_S3_BUCKET: stub
