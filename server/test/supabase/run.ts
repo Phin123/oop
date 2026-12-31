@@ -123,7 +123,7 @@ try {
 
   await call(ama, 'PUT', '/devices/install-0001', { platform: 'ios', push_token: 'fake', notification_permission_status: 'granted' });
   await db.query(`update reminder_schedules set next_reminder_at = now() where saved_item_id = $1`, [item.id]);
-  const note = await until('reminder', async () => (await db.query(`select id from notification_history where delivery_status = 'submitted'`)).rows[0], 40);
+  const note = await until('reminder', async () => (await db.query(`select id from notification_history where delivery_status = 'submitted' and user_id = $1`, [ama.id])).rows[0], 40);
   assert.equal((await call(ama, 'POST', `/notifications/${note.id}/interaction`, { action: 'done' })).status, 204);
   const done = (await call(ama, 'GET', `/items/${item.id}`)).body.item;
   assert.deepEqual([done.status, done.reminder.next_reminder_at], ['completed', null]);
@@ -131,7 +131,7 @@ try {
 
   assert.equal((await call(ama, 'DELETE', '/account')).status, 202);
   const second = start('worker.ts'); // a new worker does its upkeep at once; also proves two can run together
-  await until('erasure', async () => (await db.query('select 1 from auth.users where id = $1', [ama.id])).rowCount === 0
+  await until('erasure', async () => (await db.query('select 1 from auth.users where id <> $1', [kofi.id])).rowCount === 0 // and the staging check's account
     && (await db.query('select 1 from public.file_cleanup')).rowCount === 0, 70);
   assert.equal((await db.query('select 1 from storage.objects')).rowCount, 0);
   assert.equal((await db.query('select 1 from public.saved_items')).rowCount, 0);
