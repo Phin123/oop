@@ -3,14 +3,15 @@
  * and Storage. Only the AI provider and the web page are stand-ins. Needs Docker.
  */
 import assert from 'node:assert/strict';
-import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { execFile, execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SignJWT } from 'jose';
 import pg from 'pg';
-import { fixture, form } from '../helpers.ts';
+import { promisify } from 'node:util';
+import { fixture, form, serve } from '../helpers.ts';
 
 const here = import.meta.dirname;
 const secret = 'e2e-secret-e2e-secret-e2e-secret-1234567';
@@ -42,10 +43,20 @@ const gateway = createServer((req, res) => {
 await new Promise<void>((r) => gateway.listen(54421, '127.0.0.1', r));
 const SUPABASE_URL = 'http://127.0.0.1:54421';
 
+const openai = await serve((req, res) => {
+  let raw = '';
+  req.on('data', (c) => { raw += c; }).on('end', () => {
+    const answer = JSON.parse(raw).response_format
+      ? JSON.stringify({ content_type: 'other', title: 'Stand-in title', organisation: null, description: 'A stand-in description.', key_information: [], extracted_actions: [], deadline: null })
+      : 'Text that a real provider would have read in the picture';
+    res.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: answer } }] }));
+  });
+});
+
 const children: ChildProcess[] = [];
 let output = '';
 const start = (script: string) => {
-  const child = spawn(process.execPath, [`${here}/../../src/${script}`], { env: { ...process.env, DATABASE_URL: connectionString, SUPABASE_URL, SUPABASE_SERVICE_KEY: SERVICE_KEY, SUPABASE_JWT_SECRET: secret, PORT: '54430' } });
+  const child = spawn(process.execPath, [`${here}/../../src/${script}`], { env: { ...process.env, DATABASE_URL: connectionString, SUPABASE_URL, SUPABASE_SERVICE_KEY: SERVICE_KEY, SUPABASE_JWT_SECRET: secret, PORT: '54430', OPENAI_API_KEY: 'k', OPENAI_MODEL: 'stand-in', OPENAI_BASE_URL: openai.url } });
   for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { output += d; });
   children.push(child);
   return child;
@@ -103,6 +114,13 @@ try {
   await until('processing', async () => (await call(ama, 'GET', `/items/${item.id}`)).body.ai_context.processing_status === 'skipped_no_consent');
   step('the worker processes it, and stops where AI permission is missing');
 
+  const check = await promisify(execFile)(process.execPath, [`${here}/../../scripts/check-deployment.ts`],
+    { env: { ...process.env, API_URL: base, SUPABASE_URL, SUPABASE_SERVICE_KEY: SERVICE_KEY, CHECK_LINK: 'https://example.com/' } }).catch((e) => e);
+  assert.match(`${check.stdout}${check.stderr}`, /deleting the account ended its access|The link was not described: inaccessible/);
+  if (process.env.CI) assert.equal(check.stderr, '', check.stdout + check.stderr);
+  if (!check.stderr) step('the staging check passes');
+  else console.log(`skipped - staging check stopped where this machine cannot open web pages:\n${check.stdout}${check.stderr}`);
+
   await call(ama, 'PUT', '/devices/install-0001', { platform: 'ios', push_token: 'fake', notification_permission_status: 'granted' });
   await db.query(`update reminder_schedules set next_reminder_at = now() where saved_item_id = $1`, [item.id]);
   const note = await until('reminder', async () => (await db.query(`select id from notification_history where delivery_status = 'submitted'`)).rows[0], 40);
@@ -129,6 +147,6 @@ try {
   throw error;
 } finally {
   for (const c of children) c.kill('SIGKILL');
-  gateway.closeAllConnections(); gateway.close();
+  gateway.closeAllConnections(); gateway.close(); await openai.close();
   if (!process.env.KEEP) compose('down', '-v');
 }

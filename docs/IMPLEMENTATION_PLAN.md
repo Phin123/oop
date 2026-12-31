@@ -34,7 +34,7 @@ Register all accounts in your name or your company's, not a developer's.
 
 | Step | Built | Evidence |
 |---|---|---|
-| 1.1 | Automated checks (`.github/workflows/ci.yml`) | Ready; runs once the code is in GitHub |
+| 1.1 | Automated checks (`.github/workflows/ci.yml`) | Runs on every change |
 | 1.2 | Sign-in, devices, preferences | 16 routes return 404 for another user's data |
 | 1.3 | Capture of links, text, images, PDF, Word | Ten simultaneous repeats give one item; 25 MB accepted, one byte more refused |
 | 1.4 | Items, intentions, tasks, search | Found by title, source, intention, task, organisation, category |
@@ -42,7 +42,7 @@ Register all accounts in your name or your company's, not a developer's.
 | 1.6 | Reminder worker with a stand-in sender | 24 workers, some stopped mid-send: 60 reminders, each recorded once |
 | 1.7 | Page reading, text extraction, OCR route | Internal addresses refused in 9 spellings and by redirect; blocked pages reported |
 | 1.8 | AI descriptions and task ideas | Tested against a stand-in. **To do: run `npm run evaluate-ai` with a real key, and add about 30 real examples to the 12 written ones** |
-| 1.9 | API contract, deployment guide, container image | Image builds. **To do: deploy to staging** |
+| 1.9 | API contract, deployment guide, container image | Image builds. **To do: follow `STAGING.md`** |
 
 All of it also runs end to end against real Supabase PostgreSQL, Auth and Storage (`npm run test:supabase`).
 

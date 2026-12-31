@@ -1,0 +1,37 @@
+# Staging on Render (docs/STAGING.md). Values marked "sync: false" are asked for once, when the
+# Blueprint is created, and are stored only on Render.
+services:
+  - type: web
+    name: oop-staging-api
+    runtime: docker
+    plan: free # sleeps when idle, so the first request can take a minute; fine for staging only
+    region: frankfurt
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    envVars:
+      - { key: DATABASE_URL, sync: false }
+      - { key: SUPABASE_URL, sync: false }
+      - { key: SUPABASE_SERVICE_KEY, sync: false }
+      - { key: TRUST_PROXY_HOPS, value: "1" }
+
+  - type: worker
+    name: oop-staging-worker
+    runtime: docker
+    plan: 0.5c-512mb # the smallest worker; workers have no free plan
+    region: frankfurt
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    dockerCommand: node src/worker.ts
+    autoDeployTrigger: checksPass
+    envVars:
+      - { key: OPENAI_API_KEY, sync: false }
+      - { key: OPENAI_MODEL, sync: false }
+      - { key: AI_DAILY_LIMIT_PER_USER, value: "50" }
+      - key: DATABASE_URL
+        fromService: { type: web, name: oop-staging-api, envVarKey: DATABASE_URL }
+      - key: SUPABASE_URL
+        fromService: { type: web, name: oop-staging-api, envVarKey: SUPABASE_URL }
+      - key: SUPABASE_SERVICE_KEY
+        fromService: { type: web, name: oop-staging-api, envVarKey: SUPABASE_SERVICE_KEY }

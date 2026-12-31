@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileTypeFromFile } from 'file-type';
+import { supabaseKeyHeaders } from './config.ts';
 import { ApiError } from './errors.ts';
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -30,7 +31,7 @@ export class SupabaseFileStore implements FileStore {
 
   constructor(storageUrl: string, serviceKey: string) {
     this.#base = storageUrl;
-    this.#headers = { authorization: `Bearer ${serviceKey}`, apikey: serviceKey };
+    this.#headers = supabaseKeyHeaders(serviceKey);
   }
 
   async #request(method: string, path: string, init: RequestInit = {}): Promise<Response> {

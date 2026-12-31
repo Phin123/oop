@@ -1,0 +1,32 @@
+name: 1. Update staging database
+on: { workflow_dispatch: }
+permissions: { contents: read }
+concurrency: staging-database
+jobs:
+  push:
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Check the setting
+        run: |
+          case "$DATABASE_URL" in
+            "") echo "::error::Add DATABASE_URL to the staging environment's secrets (docs/STAGING.md, step 2)"; exit 1 ;;
+            *YOUR-PASSWORD*) echo "::error::Replace [YOUR-PASSWORD] in DATABASE_URL with the database password"; exit 1 ;;
+            *:6543/*) echo "::error::Use the Session pooler address (port 5432), not the Transaction pooler"; exit 1 ;;
+          esac
+      - name: Require a verified, encrypted connection
+        run: |
+          node -e "import('./server/src/supabase-ca.ts').then((m) => process.stdout.write(m.SUPABASE_ROOT_CERTIFICATES.join('\n')))" > "$RUNNER_TEMP/supabase-ca.pem"
+          echo "PGSSLMODE=verify-full" >> "$GITHUB_ENV"
+          echo "PGSSLROOTCERT=$RUNNER_TEMP/supabase-ca.pem" >> "$GITHUB_ENV"
+      - name: Show what would change
+        run: npx --yes supabase@3.8.0 db push --remote="$DATABASE_URL" --dry-run
+      - name: Apply
+        run: npx --yes supabase@3.8.0 db push --remote="$DATABASE_URL" --yes

@@ -1,3 +1,4 @@
+import { supabaseKeyHeaders } from './config.ts';
 import { type Db, many, one } from './db.ts';
 import type { FileStore } from './files.ts';
 
@@ -8,7 +9,7 @@ export function supabaseRemoveUser(authUrl: string, serviceKey: string): RemoveU
   return async (userId) => {
     const res = await fetch(`${authUrl}/admin/users/${userId}`, {
       method: 'DELETE', signal: AbortSignal.timeout(30_000),
-      headers: { authorization: `Bearer ${serviceKey}`, apikey: serviceKey },
+      headers: supabaseKeyHeaders(serviceKey),
     });
     if (!res.ok && res.status !== 404) throw new Error(`Auth delete user failed: ${res.status}`);
   };

@@ -1,0 +1,29 @@
+name: 2. Check staging
+on: { workflow_dispatch: }
+permissions: { contents: read }
+concurrency: staging-check
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: npm ci
+        working-directory: server
+      - name: Save, describe, remind, delete
+        run: npm run check-deployment
+        working-directory: server
+        env:
+          API_URL: ${{ vars.API_URL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      - name: AI examples
+        if: ${{ !cancelled() }}
+        run: npm run evaluate-ai
+        working-directory: server
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}

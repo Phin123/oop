@@ -8,7 +8,8 @@ Capture anything from the share sheet; get reminded, in context, until you deal 
 |---|---|
 | `docs/ARCHITECTURE.md` | The design, and where it departs from the PRD |
 | `docs/IMPLEMENTATION_PLAN.md` | Build order, progress, what we need from you |
-| `docs/DEPLOYMENT.md` | How to put the backend online |
+| `docs/STAGING.md` | Setting up the test copy, step by step, in a browser |
+| `docs/DEPLOYMENT.md` | Deployment reference, including production |
 | `docs/openapi.json` | The API contract for the apps |
 | `supabase/migrations/` | Database schema and access rules |
 | `server/` | API and worker (TypeScript, runs directly on Node 22.19+) |

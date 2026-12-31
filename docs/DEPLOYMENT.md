@@ -1,5 +1,7 @@
 # Deploying the backend
 
+**For staging, follow `STAGING.md`**, which needs no terminal. This page is the reference, and covers production.
+
 You need a Supabase project, a host that runs containers continuously, and an OpenAI key. Do everything twice: once for **development/staging** and once for **production**, with separate projects and keys.
 
 ## 1. Supabase
@@ -18,7 +20,6 @@ You need a Supabase project, a host that runs containers continuously, and an Op
 3. In **Storage**, check that the bucket `originals` exists and is private.
 4. In **Authentication**, keep email sign-in on, require email confirmation, and set up your own SMTP sender. The built-in sender is only for testing.
 5. In the **Data API** settings, turn the API off if the apps will only use ours. Access rules protect the data either way.
-6. In the **Database** settings, download the SSL certificate.
 
 ## 2. Settings
 
@@ -26,14 +27,14 @@ Give both processes the same settings. Store them as secrets on the host. `serve
 
 | Setting | Where it comes from |
 |---|---|
-| `DATABASE_URL` | Supabase, Connect. Use the direct connection or **session** pooler, not the transaction pooler. Add `?sslmode=verify-full&sslrootcert=/path/to/certificate`. |
+| `DATABASE_URL` | Supabase, Connect. Use the direct connection or **session** pooler, not the transaction pooler. Connections are always encrypted and checked against Supabase's certificate, which is built in. |
 | `SUPABASE_URL` | Supabase, project settings |
-| `SUPABASE_SERVICE_KEY` | Supabase, API keys: the secret (service role) key. It bypasses all access rules; never put it in an app. |
+| `SUPABASE_SERVICE_KEY` | Supabase, API keys: the secret key (`sb_secret_...`). It bypasses all access rules; never put it in an app. |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI. The model must support structured outputs, image input and PDF input. |
 | `FIRECRAWL_API_KEY` | Optional |
 | `TRUST_PROXY_HOPS` | How many proxies your host puts in front of the API, usually 1. If it is wrong, all users share one rate limit. |
 
-The server will not start with a setting missing, or with an unencrypted remote database connection.
+The server will not start with a setting missing. A database hosted outside Supabase also needs `DATABASE_CA_CERT`.
 
 ## 3. Check the AI model
 

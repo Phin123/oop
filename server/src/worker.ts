@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pino } from 'pino';
-import { loadConfig } from './config.ts';
+import { databaseOptions, loadConfig } from './config.ts';
 import { PageFetcher } from './content/fetch.ts';
 import { runNextJob } from './content/jobs.ts';
 import { FirecrawlExtractor, OpenAiProvider } from './content/providers.ts';
@@ -14,10 +14,10 @@ const CONTENT_LANES = 4;
 
 const config = loadConfig();
 const log = pino({ level: config.LOG_LEVEL });
-const db = new Db({ connectionString: config.DATABASE_URL });
+const db = new Db(databaseOptions(config));
 const files = new SupabaseFileStore(`${config.SUPABASE_URL}/storage/v1`, config.SUPABASE_SERVICE_KEY);
 const fetcher = new PageFetcher();
-const ai = config.OPENAI_API_KEY ? new OpenAiProvider({ apiKey: config.OPENAI_API_KEY, model: config.OPENAI_MODEL! }) : null;
+const ai = config.OPENAI_API_KEY ? new OpenAiProvider({ apiKey: config.OPENAI_API_KEY, model: config.OPENAI_MODEL!, baseUrl: config.OPENAI_BASE_URL }) : null;
 const pageFallback = config.FIRECRAWL_API_KEY ? new FirecrawlExtractor({ apiKey: config.FIRECRAWL_API_KEY }) : null;
 const sender = new LogSender((fields, message) => log.info(fields, message));
 if (!ai) log.warn('OPENAI_API_KEY is not set: items will have no descriptions');

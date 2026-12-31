@@ -1,11 +1,11 @@
 import { buildApp } from './app.ts';
 import { supabaseVerifier } from './auth.ts';
-import { loadConfig } from './config.ts';
+import { databaseOptions, loadConfig } from './config.ts';
 import { Db } from './db.ts';
 import { SupabaseFileStore } from './files.ts';
 
 const config = loadConfig();
-const db = new Db({ connectionString: config.DATABASE_URL });
+const db = new Db(databaseOptions(config));
 const app = await buildApp({
   db,
   files: new SupabaseFileStore(`${config.SUPABASE_URL}/storage/v1`, config.SUPABASE_SERVICE_KEY),

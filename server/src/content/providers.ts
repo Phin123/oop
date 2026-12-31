@@ -48,7 +48,7 @@ export class OpenAiProvider implements ContentUnderstander, TextRecogniser {
   readonly #key: string;
   readonly #url: string;
 
-  constructor(options: { apiKey: string; model: string; baseUrl?: string }) {
+  constructor(options: { apiKey: string; model: string; baseUrl?: string | undefined }) {
     this.model = options.model;
     this.#key = options.apiKey;
     this.#url = `${options.baseUrl ?? 'https://api.openai.com/v1'}/chat/completions`;

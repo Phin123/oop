@@ -10,6 +10,7 @@
     "worker": "node src/worker.ts",
     "typecheck": "tsc",
     "openapi": "node scripts/write-openapi.ts",
+    "check-deployment": "node scripts/check-deployment.ts",
     "evaluate-ai": "node scripts/evaluate-ai.ts",
     "test:supabase": "node test/supabase/run.ts",
     "test": "tsc && ../supabase/tests/with-db.sh node --test --test-timeout=120000 --test-reporter=spec 'test/*.test.ts'"
